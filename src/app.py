@@ -20,7 +20,7 @@ def build_app(weights):
         return annotated, '\n'.join(lines)
 
     with gr.Blocks(title='LaundryVision AI') as demo:
-        gr.Markdown('# LaundryVision AI\nDeteksi simbol perawatan pakaian menggunakan YOLO11s.\nAmbil foto label atau pilih gambar dari galeri.')
+        gr.Markdown('# LaundryVision AI\nDeteksi simbol perawatan pakaian menggunakan YOLO11s V3.\nAmbil foto label atau pilih gambar dari galeri.')
         with gr.Row():
             with gr.Column():
                 image = gr.Image(sources=['upload', 'webcam'], type='pil', label='Foto Label Pakaian')
@@ -36,7 +36,7 @@ def build_app(weights):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('--weights', type=Path, default=Path('models/best.pt'))
+    p.add_argument('--weights', type=Path, default=Path('models/best_v3.pt'))
     p.add_argument('--share', action='store_true')
     a = p.parse_args()
     build_app(a.weights).launch(share=a.share)

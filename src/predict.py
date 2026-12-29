@@ -9,7 +9,7 @@ CLASS_ID = [
     'Cuci mesin mode permanent press', 'Cuci mesin mode lembut',
     'Cuci pada suhu 30°C', 'Cuci pada suhu 40°C', 'Cuci pada suhu 50°C',
     'Cuci pada suhu 60°C', 'Cuci pada suhu 70°C', 'Cuci pada suhu 95°C',
-    'Gunakan air dingin', 'Gunakan air hangat', 'Gunakan air panas',
+    'Air dingin (1 titik, sekitar 30°C)', 'Air hangat (2 titik, sekitar 40°C)', 'Air panas (3 titik, sekitar 50°C)',
     'Gunakan pemutih jika diperlukan', 'Jangan gunakan pemutih',
     'Gunakan pemutih non-klorin', 'Setrika / uap', 'Jangan disetrika',
     'Setrika maksimal 110°C', 'Setrika maksimal 180°C', 'Setrika maksimal 200°C',
@@ -45,7 +45,7 @@ def predict(weights, source, output, confidence=.25):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('--weights', type=Path, default=Path('models/best.pt'))
+    p.add_argument('--weights', type=Path, default=Path('models/best_v3.pt'))
     p.add_argument('--source', required=True, type=Path)
     p.add_argument('--output', type=Path, default=Path('runs/predict'))
     p.add_argument('--confidence', type=float, default=.25)
