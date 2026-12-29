@@ -1,32 +1,40 @@
 # LaundryVision
 
-Project ini dibuat untuk tugas mata kuliah Machine Learning, dengan topik object detection pada simbol perawatan pakaian. Model yang digunakan adalah YOLO11. Dari foto label pakaian, sistem akan mendeteksi simbol dan menampilkan arti serta confidence hasil prediksinya.
-
-Selain pengujian di Google Colab, ada juga interface Gradio yang bisa dibuka lewat HP untuk mengambil foto dari kamera atau memilih foto dari galeri.
+Tugas Machine Learning: object detection simbol perawatan pakaian menggunakan YOLO11. Sistem menampilkan bounding box, nama simbol, dan nilai confidence dari foto label pakaian. Hasil deteksi juga bisa dicoba lewat kamera HP menggunakan Gradio.
 
 ## Dataset
 
-Dataset yang digunakan berasal dari hasil pengumpulan data di kelas. Awalnya data masih terpisah dalam 21 file ZIP milik masing-masing mahasiswa. Data tersebut digabung, lalu penomoran kelas disesuaikan dengan referensi dosen menjadi ID 0–27 agar sesuai dengan format YOLO.
+Data berasal dari pengumpulan kelas (21 ZIP). Setelah digabung dan dicek, terdapat 219 gambar dengan 28 kelas referensi. Penomoran kelas disesuaikan ke format YOLO (0–27).
 
-Gambar diubah ke RGB dan ukuran sisi terpanjang dibatasi 1600 piksel. Anotasi menggunakan format YOLO: `class_id x_center y_center width height` dengan koordinat yang dinormalisasi.
-
-| Pembagian data | Jumlah gambar |
-| --- | ---: |
+| Split | Gambar |
+|---|---:|
 | Train | 150 |
 | Validation | 38 |
 | Test | 31 |
 | Total | 219 |
 
-Pembagian data dilakukan berdasarkan sumber mahasiswa supaya foto dari mahasiswa yang sama tidak tersebar ke beberapa split. Pada project ini digunakan holdout validation, bukan K-Fold. Awalnya terdapat 677 bounding box. Setelah mengecek anotasi, satu kelas setrika tiga titik diperbaiki dan satu anotasi dry clean P yang tidak sesuai daftar kelas dihapus. Gambar tetap disimpan sebagai background, sehingga dataset v2 berisi 676 bounding box.
+Data dibagi berdasarkan peserta agar gambar dari peserta yang sama tidak masuk ke split yang berbeda. Validasi menggunakan holdout, bukan K-Fold.
 
-### File dataset
+[Download dataset v1 (73,8 MB)](https://github.com/Sereivyne/LaundryVision/releases/tag/dataset-v1)
 
-[Download dataset_laundry_yolo.zip](https://github.com/Sereivyne/LaundryVision/releases/tag/dataset-v1) (73,8 MB).
+### Preprocessing
+
+- Menggabungkan ZIP dan mencocokkan gambar dengan anotasinya.
+- Menyamakan ID kelas sesuai referensi dosen.
+- Mengubah gambar ke RGB, memperbaiki orientasi EXIF, dan resize maksimal 1600 piksel pada sisi terpanjang tanpa mengubah rasio gambar.
+- Mengubah anotasi polygon menjadi bounding box dan membuang anotasi yang rusak atau duplikat.
+- Membagi data train, validation, dan test berdasarkan peserta.
+
+Kode preprocessing: [prepare_dataset.py](src/prepare_dataset.py).
+
+Pada dataset v2, satu anotasi setrika tiga titik dikoreksi dan satu anotasi dry clean P yang tidak ada dalam daftar kelas dihapus. Gambar tetap dipakai sebagai background. Jumlah bounding box berubah dari 677 menjadi 676. Pembagian data tetap sama.
+
+### Struktur dataset
 
 ```text
 dataset_laundry_yolo/
-├── images/          # 219 foto
-├── labels/          # Anotasi YOLO dengan nama yang sesuai gambar
+├── images/
+├── labels/
 ├── train.txt
 ├── val.txt
 ├── test.txt
@@ -39,57 +47,44 @@ dataset_laundry_yolo/
 └── summary.json
 ```
 
-Daftar train, val, dan test disimpan sebagai file TXT, jadi gambar tidak perlu digandakan ke tiga folder terpisah.
+Nama file gambar dan label dibuat sama. Daftar gambar tiap split disimpan dalam file TXT supaya gambar tidak perlu digandakan. Format label: `class_id x_center y_center width height` (koordinat 0–1).
 
-### Preprocessing
+## Training
 
-- Gabungkan 21 ZIP, cocokkan gambar dengan anotasi TXT atau NDJSON.
-- Samakan ID kelas sesuai referensi dosen, lalu ubah ke indeks 0–27.
-- Ubah gambar ke RGB, koreksi orientasi EXIF, dan resize sisi terpanjang maksimal 1600 piksel tanpa mengubah rasio.
-- Ubah anotasi polygon menjadi bounding box dan bersihkan anotasi kosong, duplikat, atau bermasalah.
-- Pisahkan data menurut peserta (150/38/31 gambar), lalu buat file daftar split dan data.yaml.
-- Buat dataset v2 dari v1 dengan memperbaiki dua anotasi training.
-
-Kode: [prepare_dataset.py](src/prepare_dataset.py) dan [data.py](src/data.py).
-
-Dataset di Release adalah v1; ekstrak dan letakkan sebagai data/v1 untuk menjalankan training ulang. Dataset mentah kelas tidak diunggah.
-
-## Training model
-
-Training pertama menggunakan YOLO11n sebagai baseline. Setelah melihat hasilnya, percobaan dilanjutkan menggunakan YOLO11s dengan dataset v2 karena model ini memiliki kapasitas lebih besar untuk mempelajari simbol yang bentuknya hampir sama.
-
-| Model | Dataset | Epoch | Batch | Image size |
-| --- | --- | ---: | ---: | ---: |
+| Model | Dataset | Max epoch | Batch | Image size |
+|---|---|---:|---:|---:|
 | YOLO11n | v1 | 80 | 8 | 960 |
 | YOLO11s | v2 | 80 | 4 | 960 |
 
-Kedua model menggunakan transfer learning dari bobot pretrained COCO, lalu seluruh layer dilatih kembali menggunakan AdamW, learning rate 0.001, dan patience 20. Augmentasi yang digunakan mencakup perubahan warna, rotasi ringan, translasi, scale, dan mosaic. Flip tidak digunakan karena dapat mengubah orientasi simbol. Training dilakukan di Google Colab dengan GPU Tesla T4 dan Ultralytics 8.4.265. YOLO11s berhenti pada epoch 73, dengan bobot terbaik pada epoch 53.
+YOLO11n digunakan sebagai percobaan awal karena lebih ringan. Setelah itu dicoba YOLO11s karena kapasitas model lebih besar, terutama untuk membedakan simbol yang mirip.
+
+Training di Google Colab menggunakan GPU Tesla T4, Ultralytics 8.4.265, pretrained COCO, optimizer AdamW, learning rate 0.001, dan patience 20. Seluruh layer di-fine-tune. Augmentasi: warna, rotasi ringan, translasi, scale, dan mosaic. Flip dinonaktifkan agar orientasi simbol tidak berubah. YOLO11s berhenti pada epoch 73 (best epoch 53).
 
 ## Hasil evaluasi
 
 | Model | Split | Precision | Recall | mAP50 | mAP50-95 |
-| --- | --- | ---: | ---: | ---: | ---: |
+|---|---|---:|---:|---:|---:|
 | YOLO11n | Validation | 0.5699 | 0.3206 | 0.3513 | 0.1688 |
 | YOLO11s | Validation | 0.6308 | 0.3826 | 0.3872 | 0.1953 |
 | YOLO11n | Test | 0.8300 | 0.5591 | 0.5286 | 0.3309 |
 | YOLO11s | Test | 0.8942 | 0.4886 | 0.4970 | 0.3070 |
 
-YOLO11s dipilih untuk interface karena hasil validation mAP50-95 lebih baik. Namun pada data test, YOLO11s memiliki precision yang lebih tinggi, sedangkan recall dan mAP masih lebih rendah dibandingkan YOLO11n. Karena model, batch, dan anotasi berubah bersamaan, belum bisa dipastikan faktor mana yang paling berpengaruh. Data test juga sudah diperiksa sebelum percobaan kedua, sehingga hasilnya perlu dibaca dengan batasan tersebut.
+YOLO11s dipilih untuk demo karena mAP50-95 pada validation lebih tinggi. Pada test, precision meningkat tetapi recall dan mAP turun dibandingkan YOLO11n. Perubahan model, batch, dan anotasi dilakukan bersamaan, jadi belum bisa diketahui mana yang paling berpengaruh. Hasil test juga sudah dilihat sebelum percobaan kedua.
 
-### Pengujian gambar di luar dataset
+### Uji gambar di luar dataset
 
-Kedua model juga dicoba pada lima gambar lain. Hasilnya masih bervariasi. Beberapa simbol berhasil terdeteksi, tetapi model masih sering tertukar antara suhu cuci 30°C dan 40°C serta simbol setrika dengan jumlah titik berbeda. Pada satu foto label berwarna gelap dan miring, keduanya tidak berhasil mendeteksi simbol.
+Dari lima foto yang dicoba, masih ada simbol yang salah kelas atau tidak terdeteksi. Contohnya suhu cuci 30°C dan 40°C, serta jumlah titik pada setrika. Kedua model gagal mendeteksi simbol pada satu foto label gelap yang miring.
 
-Untuk demo, confidence threshold diatur ke 0.25 dan class-agnostic NMS menggunakan IoU 0.40 untuk mengurangi bounding box ganda. Pengujian eksternal ini bersifat kualitatif. Dari 28 kelas, lima kelas belum memiliki contoh dan hanya 12 kelas muncul pada data test. Jadi hasil prediksi masih perlu dibandingkan dengan label asli.
+Untuk demo digunakan confidence 0.25 dan class-agnostic NMS IoU 0.40. Uji eksternal bersifat kualitatif. Dari 28 kelas, lima kelas belum punya contoh, dan hanya 12 kelas muncul pada test. Hasil deteksi tetap perlu dibandingkan dengan label aslinya.
 
-- [Grafik dan confusion matrix baseline](results/baseline/)
-- [Hasil pengujian eksternal](results/external/)
-- [Tabel metrik](results/metrics.csv)
+- [Metrik evaluasi](results/metrics.csv)
+- [Confusion matrix dan grafik](results/baseline/)
+- [Hasil uji eksternal](results/external/)
 
 ## Cara menjalankan
 
 - Notebook: [laundry_detection.ipynb](notebooks/laundry_detection.ipynb)
-- Model: [best.pt](models/best.pt)
+- Model final: [best.pt](models/best.pt)
 - Python: 3.11+
 
 **Interface Gradio**
@@ -113,26 +108,33 @@ python -m src.predict --source foto.jpg
 
 ### Training ulang
 
+Dari ZIP mentah kelas:
+
 ```bash
 python -m src.prepare_dataset "path/to/Dataset MLL" data/v1
+```
+
+Jika memakai ZIP dataset dari Releases, ekstrak folder dataset sebagai `data/v1`, lalu jalankan:
+
+```bash
 python -m src.data data/v1 data/v2
 python -m src.train --dataset data/v1 --output runs/yolo11n --model yolo11n
 python -m src.train --dataset data/v2 --output runs/yolo11s --model yolo11s
 python -m src.evaluate --weights runs/yolo11s/best.pt --dataset data/v2 --output runs/yolo11s_eval
 ```
 
-Dataset siap pakai: mulai dari perintah kedua. GPU CUDA disarankan.
+GPU CUDA disarankan untuk training. Hasil training ulang mungkin berbeda sedikit.
 
-## Struktur folder
+## Struktur folder project
 
 ```text
 LaundryVision/
-├── models/       # Bobot model final
+├── models/       # Bobot model
 ├── notebooks/    # Notebook Colab
 ├── results/      # Hasil evaluasi
-├── src/          # Kode preprocessing, training, evaluasi dan interface
+├── src/          # Source code
 ├── README.md
 └── requirements.txt
 ```
 
-Referensi: [Ultralytics YOLO11](https://docs.ultralytics.com/models/yolo11/), [format dataset YOLO](https://docs.ultralytics.com/datasets/detect/), dan [Gradio](https://www.gradio.app/). Bobot dan dependensi mengikuti lisensi Ultralytics. Foto eksternal digunakan untuk keperluan evaluasi tugas kuliah.
+Dataset kelas disimpan pada Release privat untuk tugas kuliah. Referensi: [Ultralytics YOLO11](https://docs.ultralytics.com/models/yolo11/), [format dataset YOLO](https://docs.ultralytics.com/datasets/detect/), [Gradio](https://www.gradio.app/). Bobot dan dependensi mengikuti lisensi Ultralytics.
