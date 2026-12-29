@@ -53,38 +53,45 @@ Nama file gambar dan label dibuat sama. Daftar gambar tiap split disimpan dalam 
 
 | Model | Dataset | Max epoch | Batch | Image size |
 |---|---|---:|---:|---:|
-| YOLO11n | v1 | 80 | 8 | 960 |
-| YOLO11s | v2 | 80 | 4 | 960 |
+| YOLO11n V1 | v1 | 80 | 8 | 960 |
+| YOLO11s V2 | v2 | 80 | 4 | 960 |
+| YOLO11s V3 | v2 + 40 gambar augmentasi training | 80 | 4 | 960 |
 
-YOLO11n digunakan sebagai percobaan awal karena lebih ringan. Setelah itu dicoba YOLO11s karena kapasitas model lebih besar, terutama untuk membedakan simbol yang mirip.
+Model dilatih melalui transfer learning dari pretrained COCO, optimizer AdamW, learning rate 0.001, patience 20, seed 42 dan fine-tuning seluruh layer. V1 dan V2 memakai rotasi ±12°, HSV value 0.30, translasi, scale dan mosaic. Flip dinonaktifkan.
 
-Training di Google Colab menggunakan GPU Tesla T4, Ultralytics 8.4.265, pretrained COCO, optimizer AdamW, learning rate 0.001, dan patience 20. Seluruh layer di-fine-tune. Augmentasi: warna, rotasi ringan, translasi, scale, dan mosaic. Flip dinonaktifkan agar orientasi simbol tidak berubah. YOLO11s berhenti pada epoch 73 (best epoch 53).
+### Percobaan V3
+
+V2 masih kesulitan mendeteksi simbol pada label hitam dan miring. Pada V3, rotasi ditingkatkan menjadi ±45°, HSV value menjadi 0.45, dan ditambahkan 40 gambar training dengan grayscale inversion. Anotasinya tetap sama karena hanya warna yang berubah. Validation dan test tidak diubah.
 
 ## Hasil evaluasi
 
 | Model | Split | Precision | Recall | mAP50 | mAP50-95 |
 |---|---|---:|---:|---:|---:|
-| YOLO11n | Validation | 0.5699 | 0.3206 | 0.3513 | 0.1688 |
-| YOLO11s | Validation | 0.6308 | 0.3826 | 0.3872 | 0.1953 |
-| YOLO11n | Test | 0.8300 | 0.5591 | 0.5286 | 0.3309 |
-| YOLO11s | Test | 0.8942 | 0.4886 | 0.4970 | 0.3070 |
+| YOLO11n V1 | Validation | 0.5699 | 0.3206 | 0.3513 | 0.1688 |
+| YOLO11s V2 | Validation | 0.6308 | 0.3826 | 0.3872 | 0.1953 |
+| YOLO11s V3 | Validation | 0.6728 | 0.3911 | 0.4367 | 0.2013 |
+| YOLO11n V1 | Test | 0.8300 | 0.5591 | 0.5286 | 0.3309 |
+| YOLO11s V2 | Test | 0.8942 | 0.4886 | 0.4970 | 0.3070 |
+| YOLO11s V3 | Test | 0.6881 | 0.5087 | 0.5403 | 0.3681 |
 
-YOLO11s dipilih untuk demo karena mAP50-95 pada validation lebih tinggi. Pada test, precision meningkat tetapi recall dan mAP turun dibandingkan YOLO11n. Perubahan model, batch, dan anotasi dilakukan bersamaan, jadi belum bisa diketahui mana yang paling berpengaruh. Hasil test juga sudah dilihat sebelum percobaan kedua.
+V3 dipilih untuk interface karena seluruh metrik validation meningkat dan mAP test lebih tinggi. Precision test V3 turun dibandingkan V2, sehingga V3 bukan model yang unggul pada setiap metrik. V2 tetap disimpan sebagai pembanding. Data test telah dilihat pada percobaan sebelumnya sehingga hasilnya bukan evaluasi independen yang sepenuhnya belum pernah dilihat.
 
 ### Uji gambar di luar dataset
 
-Dari lima foto yang dicoba, masih ada simbol yang salah kelas atau tidak terdeteksi. Contohnya suhu cuci 30°C dan 40°C, serta jumlah titik pada setrika. Kedua model gagal mendeteksi simbol pada satu foto label gelap yang miring.
-
-Untuk demo digunakan confidence 0.25 dan class-agnostic NMS IoU 0.40. Uji eksternal bersifat kualitatif. Dari 28 kelas, lima kelas belum punya contoh, dan hanya 12 kelas muncul pada test. Hasil deteksi tetap perlu dibandingkan dengan label aslinya.
+Pada 12 gambar eksternal, V2 menghasilkan 39 deteksi dan V3 menghasilkan 43 deteksi. Pada foto label hitam miring yang sebelumnya tidak terdeteksi, V3 berhasil mendeteksi tiga simbol. Masih terdapat kesalahan klasifikasi suhu dan titik setrika. Jumlah bounding box bukan jumlah prediksi benar; uji ini bersifat kualitatif. Beberapa foto memperlihatkan label yang sama dengan jarak berbeda.
 
 - [Metrik evaluasi](results/metrics.csv)
-- [Confusion matrix dan grafik](results/baseline/)
-- [Hasil uji eksternal](results/external/)
+- [Confusion matrix dan grafik baseline](results/baseline)
+- [Uji eksternal V1–V2](results/external)
+- [Ringkasan uji eksternal V2–V3](results/external_v3_summary.csv)
+- [Hasil lengkap uji eksternal V2–V3](results/external_v3.zip)
+
+Interface memakai confidence 0.25 dan class-agnostic NMS IoU 0.40. Suhu pada simbol titik ditampilkan sebagai padanan sekitar 30°C, 40°C dan 50°C berdasarkan [tabel ASTM/FTC](https://www.ftc.gov/system/files/documents/rules/care-labeling-textile-wearing-apparel-certain-piece-goods/astm_care_symbols_chart.pdf). ID kelas tidak berubah. Prediksi perlu diperiksa kembali pada label asli.
 
 ## Cara menjalankan
 
 - Notebook: [laundry_detection.ipynb](notebooks/laundry_detection.ipynb)
-- Model final: [best.pt](models/best.pt)
+- Model final: [best_v3.pt](models/best_v3.pt); V2: [best.pt](models/best.pt)
 - Python: 3.11+
 
 **Interface Gradio**
@@ -120,7 +127,7 @@ Jika memakai ZIP dataset dari Releases, ekstrak folder dataset sebagai `data/v1`
 python -m src.data data/v1 data/v2
 python -m src.train --dataset data/v1 --output runs/yolo11n --model yolo11n
 python -m src.train --dataset data/v2 --output runs/yolo11s --model yolo11s
-python -m src.evaluate --weights runs/yolo11s/best.pt --dataset data/v2 --output runs/yolo11s_eval
+python -m src.train_v3 --dataset data/v2 --output runs/yolo11s_v3
 ```
 
 GPU CUDA disarankan untuk training. Hasil training ulang mungkin berbeda sedikit.
