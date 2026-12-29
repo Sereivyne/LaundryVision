@@ -55,30 +55,30 @@ Untuk demo, confidence threshold diatur ke 0.25 dan class-agnostic NMS menggunak
 
 ## Cara menjalankan
 
-Notebook untuk Google Colab ada di [notebooks/laundry_detection.ipynb](notebooks/laundry_detection.ipynb).
+- Notebook: [laundry_detection.ipynb](notebooks/laundry_detection.ipynb)
+- Model: [best.pt](models/best.pt)
+- Python: 3.11+
 
-Jika ingin mencoba interface di komputer, gunakan Python 3.11 atau lebih baru. Bobot model final sudah tersedia pada folder models.
+**Interface Gradio**
 
 ```bash
 pip install -r requirements.txt
 python -m src.app
 ```
 
-Untuk mencoba lewat kamera HP, jalankan perintah berikut dan buka link sementara Gradio yang muncul. Link tersebut dapat diakses orang lain yang mengetahuinya.
+**Akses dari HP** (link sementara)
 
 ```bash
 python -m src.app --share
 ```
 
-Jika hanya ingin mendeteksi satu foto tanpa membuka interface:
+**Prediksi gambar**
 
 ```bash
 python -m src.predict --source foto.jpg
 ```
 
 ### Training ulang
-
-Letakkan data ZIP kelas secara lokal terlebih dahulu. GPU CUDA disarankan untuk training.
 
 ```bash
 python -m src.prepare_dataset "path/to/Dataset MLL" data/v1
@@ -88,7 +88,7 @@ python -m src.train --dataset data/v2 --output runs/yolo11s --model yolo11s
 python -m src.evaluate --weights runs/yolo11s/best.pt --dataset data/v2 --output runs/yolo11s_eval
 ```
 
-Jika sudah mempunyai dataset yang dirapikan, ekstrak ke data/v1 dan mulai dari perintah kedua. Hasil training ulang mungkin sedikit berbeda karena lingkungan training.
+Dataset siap pakai: mulai dari perintah kedua. GPU CUDA disarankan.
 
 ## Struktur folder
 
