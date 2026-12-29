@@ -1,0 +1,23 @@
+{
+  "environment": {
+    "gpu": "Tesla T4",
+    "ultralytics": "8.4.265",
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130"
+  },
+  "method": "group holdout, not K-fold",
+  "baseline": {
+    "architecture": "YOLO11n",
+    "epochs_completed": 80,
+    "batch": 8,
+    "dataset": "v1"
+  },
+  "final": {
+    "architecture": "YOLO11s",
+    "epochs_completed": 73,
+    "best_epoch": 53,
+    "batch": 4,
+    "dataset": "v2"
+  },
+  "metrics_note": "YOLO11s validation transcribed from printed 4-decimal display; test from printed 6-decimal display."
+}
