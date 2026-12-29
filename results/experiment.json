@@ -12,12 +12,28 @@
     "batch": 8,
     "dataset": "v1"
   },
-  "final": {
+  "metrics_note": "YOLO11s validation transcribed from printed 4-decimal display; test from printed 6-decimal display.",
+  "v2": {
     "architecture": "YOLO11s",
     "epochs_completed": 73,
     "best_epoch": 53,
     "batch": 4,
     "dataset": "v2"
   },
-  "metrics_note": "YOLO11s validation transcribed from printed 4-decimal display; test from printed 6-decimal display."
+  "v3": {
+    "architecture": "YOLO11s",
+    "dataset": "v2 plus 40 inverted grayscale training images",
+    "epochs_max": 80,
+    "batch": 4,
+    "imgsz": 960,
+    "degrees": 45,
+    "hsv_v": 0.45,
+    "seed": 42,
+    "validation_and_test": "same as v2",
+    "epoch_completed": null,
+    "best_epoch": null,
+    "metrics_note": "transcribed from four-decimal Colab tables",
+    "weights": "models/best_v3.pt"
+  },
+  "final_model": "YOLO11s V3"
 }
