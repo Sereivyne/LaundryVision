@@ -19,7 +19,40 @@ Gambar diubah ke RGB dan ukuran sisi terpanjang dibatasi 1600 piksel. Anotasi me
 
 Pembagian data dilakukan berdasarkan sumber mahasiswa supaya foto dari mahasiswa yang sama tidak tersebar ke beberapa split. Pada project ini digunakan holdout validation, bukan K-Fold. Awalnya terdapat 677 bounding box. Setelah mengecek anotasi, satu kelas setrika tiga titik diperbaiki dan satu anotasi dry clean P yang tidak sesuai daftar kelas dihapus. Gambar tetap disimpan sebagai background, sehingga dataset v2 berisi 676 bounding box.
 
-Dataset mentah kelas tidak disertakan di repository ini.
+### File dataset
+
+[Download dataset_laundry_yolo.zip](https://github.com/Sereivyne/LaundryVision/releases/tag/dataset-v1) (73,8 MB).
+
+```text
+dataset_laundry_yolo/
+├── images/          # 219 foto
+├── labels/          # Anotasi YOLO dengan nama yang sesuai gambar
+├── train.txt
+├── val.txt
+├── test.txt
+├── data.yaml
+├── class_mapping.csv
+├── class_counts.csv
+├── manifest.csv
+├── source_mapping.csv
+├── audit_issues.csv
+└── summary.json
+```
+
+Daftar train, val, dan test disimpan sebagai file TXT, jadi gambar tidak perlu digandakan ke tiga folder terpisah.
+
+### Preprocessing
+
+- Gabungkan 21 ZIP, cocokkan gambar dengan anotasi TXT atau NDJSON.
+- Samakan ID kelas sesuai referensi dosen, lalu ubah ke indeks 0–27.
+- Ubah gambar ke RGB, koreksi orientasi EXIF, dan resize sisi terpanjang maksimal 1600 piksel tanpa mengubah rasio.
+- Ubah anotasi polygon menjadi bounding box dan bersihkan anotasi kosong, duplikat, atau bermasalah.
+- Pisahkan data menurut peserta (150/38/31 gambar), lalu buat file daftar split dan data.yaml.
+- Buat dataset v2 dari v1 dengan memperbaiki dua anotasi training.
+
+Kode: [prepare_dataset.py](src/prepare_dataset.py) dan [data.py](src/data.py).
+
+Dataset di Release adalah v1; ekstrak dan letakkan sebagai data/v1 untuk menjalankan training ulang. Dataset mentah kelas tidak diunggah.
 
 ## Training model
 
